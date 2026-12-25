@@ -1,10 +1,10 @@
-Emoji-Welt aktualisieren (bestehende GitHub-Pages-App)
+Emoji-Welt – Update mit Memory
 
-1. Öffne https://github.com/the2demon/emoji-welt
-2. Tippe auf Add file → Upload files.
-3. Lade aus diesem Update die Dateien index.html und sw.js hoch.
-4. Scrolle nach unten und bestätige Commit changes (main).
-5. Warte einige Minuten. Öffne Emoji-Welt einmal mit Internetverbindung und lade sie neu.
-6. Schließe die Web-App vollständig und starte sie erneut vom Home-Bildschirm.
+Enthalten: index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png.
 
-Die übrigen Dateien (manifest.webmanifest und Symbole) bleiben unverändert.
+Installation auf GitHub:
+1. ZIP entpacken.
+2. Im Repository emoji-welt auf Add file > Upload files gehen.
+3. Alle fünf Dateien aus diesem Ordner hochladen und vorhandene Dateien überschreiben.
+4. Commit changes wählen.
+5. Nach Veröffentlichung die Home-Bildschirm-App schließen und neu öffnen. Falls sie weiterhin alt bleibt: Home-Bildschirm-Symbol entfernen und die aktuelle Seite in Safari erneut über Teilen > Zum Home-Bildschirm hinzufügen.

@@ -37,7 +37,7 @@ h2{font-size:clamp(21px,5.4vw,27px);text-align:center;margin:3px 0;color:var(--i
 .emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .emoji{background:#ffffffd9;border-radius:15px;min-height:52px;font-size:clamp(27px,7vw,37px);box-shadow:0 2px 6px #7050a51a}
 .emoji:active,.choice:active,.nav button:active{transform:scale(.94)}
-.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;background:#ffffffd9;padding:7px;border-radius:28px;box-shadow:0 3px 15px #7752a51a}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;background:#ffffffd9;padding:7px;border-radius:28px;box-shadow:0 3px 15px #7752a51a}
 .nav button{border-radius:23px;background:transparent;color:var(--purple);font-weight:900;padding:8px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
 .nav button .navemoji{font-size:24px}
 .nav button.active{background:var(--purple);color:white}
@@ -49,7 +49,7 @@ h2{font-size:clamp(21px,5.4vw,27px);text-align:center;margin:3px 0;color:var(--i
 .pairrow{display:flex;justify-content:center;align-items:center;gap:16px}
 .paircard{width:112px;height:120px;background:white;border-radius:25px;display:grid;place-items:center;font-size:65px;box-shadow:0 4px 14px #7652a51a}
 .primary{align-self:center;background:var(--purple);color:white;padding:13px 25px;border-radius:24px;font-weight:900;font-size:18px;box-shadow:0 4px 10px #8054dc44}
-.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#47336e;color:white;border-radius:22px;padding:12px 18px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.memory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:100%;max-width:520px;margin:auto}.memory-card{aspect-ratio:1/1;background:#fff;border:3px solid #fff;border-radius:17px;box-shadow:0 3px 10px #7652a51a;font-size:clamp(29px,8vw,48px);font-weight:900;color:var(--purple);display:grid;place-items:center}.memory-card.open,.memory-card.matched{background:#fff1b8;border-color:#ffe08a}.memory-card.matched{opacity:.72}.memory-info{text-align:center;font-weight:850;color:var(--purple);font-size:17px;min-height:26px}.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#47336e;color:white;border-radius:22px;padding:12px 18px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .toast.show{opacity:1}
 @media(min-height:800px){.emoji-grid{gap:10px}.emoji{min-height:58px}.panel{gap:16px}}
 </style>
@@ -83,11 +83,19 @@ h2{font-size:clamp(21px,5.4vw,27px);text-align:center;margin:3px 0;color:var(--i
  <div class="message" id="pairMessage">Welches sieht genauso aus?</div>
  <button class="primary" id="nextPair" hidden>Nächste Runde ⭐</button>
 </section>
+<section class="panel" id="memory">
+ <div class="big-icon">🧠</div>
+ <div class="prompt">Finde die gleichen Bilder!</div>
+ <div class="memory-info" id="memoryInfo">Tippe zwei Karten an 😊</div>
+ <div class="stage"><div class="memory-grid" id="memoryGrid"></div></div>
+ <div class="row"><span class="muted" id="memoryProgress">0 von 6 Paaren</span><button class="smallbtn" id="restartMemory">Neu mischen 🔄</button></div>
+</section>
 </main>
 <nav class="nav">
  <button class="active" data-tab="free"><span class="navemoji">🎨</span>Spielen</button>
  <button data-tab="quiz"><span class="navemoji">🧩</span>Rätsel</button>
  <button data-tab="pairs"><span class="navemoji">🎯</span>Paare</button>
+ <button data-tab="memory"><span class="navemoji">🧠</span>Memory</button>
 </nav>
 </div>
 <div class="toast" id="toast">Super gemacht! ⭐</div>
@@ -103,7 +111,7 @@ const groups=[
  {name:"Alltag",icon:"🏠",items:["🏠","🛏️","🛁","🚪","🪑","💡","📚","✏️","✂️","📱","⏰","🔑","🪥","🧼","🧸","🎵"]}
 ];
 const allEmojis=[...new Set(groups.flatMap(g=>g.items))];
-let tab="free",category=0,chosen=[],stars=Number(localStorage.getItem("emojiWeltStars")||0),pairTimer=null;
+let tab="free",category=0,chosen=[],stars=Number(localStorage.getItem("emojiWeltStars")||0),pairTimer=null,memoryCards=[],memoryOpen=[],memoryLocked=false,memoryMatched=0,memoryTimer=null;
 const $=id=>document.getElementById(id);
 function renderCategories(){
  $("categories").innerHTML=groups.map((g,i)=>`<button class="cat ${i===category?'selected':''}" data-cat="${i}">${g.icon} ${g.name}</button>`).join("");
@@ -147,13 +155,49 @@ function renderPair(){
  });
 }
 $("nextPair").onclick=renderPair;
+
+function startMemory(){
+ if(memoryTimer)clearTimeout(memoryTimer);
+ const pool=[...new Set(allEmojis)];
+ const picks=pool.sort(()=>Math.random()-.5).slice(0,6);
+ memoryCards=[...picks,...picks].map((emoji,index)=>({id:index,emoji,matched:false,open:false})).sort(()=>Math.random()-.5);
+ memoryOpen=[];memoryLocked=false;memoryMatched=0;
+ $("memoryInfo").textContent="Tippe zwei Karten an 😊";
+ updateMemory();
+}
+function updateMemory(){
+ $("memoryProgress").textContent=`${memoryMatched} von 6 Paaren`;
+ $("memoryGrid").innerHTML=memoryCards.map(c=>`<button class="memory-card ${c.open?'open':''} ${c.matched?'matched':''}" data-memory="${c.id}" aria-label="${c.open||c.matched?c.emoji:'Verdeckte Karte'}">${c.open||c.matched?c.emoji:'❔'}</button>`).join("");
+ $("memoryGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>flipMemory(+b.dataset.memory));
+}
+function flipMemory(id){
+ if(memoryLocked)return;
+ const card=memoryCards.find(c=>c.id===id);
+ if(!card||card.open||card.matched)return;
+ card.open=true;memoryOpen.push(card);updateMemory();
+ if(memoryOpen.length===2){
+  memoryLocked=true;
+  if(memoryOpen[0].emoji===memoryOpen[1].emoji){
+   memoryOpen.forEach(c=>c.matched=true);memoryMatched++;award();
+   $("memoryInfo").textContent=memoryMatched===6?"Alle Paare gefunden! Super! 🎉":"Juhu, ein Paar! ⭐";
+   memoryOpen=[];memoryLocked=false;updateMemory();
+   if(memoryMatched===6){$("memoryInfo").textContent="Gewonnen! Neue Runde startet gleich 🎉";memoryTimer=setTimeout(startMemory,1600)}
+  }else{
+   $("memoryInfo").textContent="Nicht ganz – versuch es noch einmal 😊";
+   memoryTimer=setTimeout(()=>{memoryOpen.forEach(c=>c.open=false);memoryOpen=[];memoryLocked=false;updateMemory();$("memoryInfo").textContent="Tippe zwei Karten an 😊"},850);
+  }
+ }
+}
+$("restartMemory").onclick=startMemory;
+
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
  tab=b.dataset.tab;
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===tab));
  document.querySelectorAll("[data-tab]").forEach(n=>n.classList.toggle("active",n.dataset.tab===tab));
- $("subtitle").textContent=({free:"Spiel & Spaß",quiz:"Emoji-Rätsel",pairs:"Finde das Gleiche"})[tab];
+ $("subtitle").textContent=({free:"Spiel & Spaß",quiz:"Emoji-Rätsel",pairs:"Finde das Gleiche",memory:"Emoji-Memory"})[tab];
+ if(tab==="memory")startMemory();
 });
-$("stars").textContent=stars;renderCategories();renderGrid();renderCanvas();renderQuiz();renderPair();
+$("stars").textContent=stars;renderCategories();renderGrid();renderCanvas();renderQuiz();renderPair();startMemory();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
 </body></html>
