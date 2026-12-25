@@ -93,21 +93,17 @@ h2{font-size:clamp(21px,5.4vw,27px);text-align:center;margin:3px 0;color:var(--i
 <div class="toast" id="toast">Super gemacht! ⭐</div>
 <script>
 const groups=[
- {name:"Tiere",icon:"🐾",items:["🐶","🐱","🐰","🦊","🐻","🐼","🦁","🐸","🐵","🐮","🐷","🐔","🐧","🐢","🐠","🦋","🐘","🦒"]},
- {name:"Essen",icon:"🍓",items:["🍎","🍌","🍓","🍉","🍇","🍊","🍐","🥕","🍕","🍪","🍰","🍦","🧀","🥨","🍒","🥑","🍍","🍩"]},
- {name:"Fahrzeuge",icon:"🚗",items:["🚗","🚕","🚌","🚓","🚒","🚑","🚜","🚲","🚂","✈️","🚀","🚁","🚤","🚚","🚦","🚂","🚜","🚃"]},
- {name:"Buntes",icon:"🌈",items:["❤️","💛","💚","💙","💜","⭐","🌈","☀️","🌙","☁️","🌸","🌻","🎈","🎁","⚽","🎵","🧸","🎉"]}
+ {name:"Smileys",icon:"😀",items:["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😴","😢","😭","😡","😮","🤗","🤔","🤫","😱","🤒"]},
+ {name:"Tiere",icon:"🐾",items:["🐶","🐱","🐰","🦊","🐻","🐼","🦁","🐸","🐵","🐮","🐷","🐔","🐧","🐢","🐠","🦋","🐘","🦒","🐴","🐑","🐬","🦄","🐝","🦉"]},
+ {name:"Essen",icon:"🍓",items:["🍎","🍌","🍓","🍉","🍇","🍊","🍐","🥕","🍕","🍪","🍰","🍦","🧀","🥨","🍒","🥑","🍍","🍩","🍪","🍞","🥛","🍋"]},
+ {name:"Fahrzeuge",icon:"🚗",items:["🚗","🚕","🚌","🚓","🚒","🚑","🚜","🚲","🚂","✈️","🚀","🚁","🚤","🚚","🚦","🚃","🚜","🛵","🚁","🚢"]},
+ {name:"Natur",icon:"🌳",items:["🌈","☀️","🌙","⭐","☁️","🌧️","❄️","🌸","🌻","🌹","🌳","🌴","🍀","🌼","🌷","🌊","🔥","🌍","🌵","🍁"]},
+ {name:"Spielzeug",icon:"🧸",items:["🧸","🪁","🎈","🎁","⚽","🏀","🎾","🪀","🧩","🎨","🎲","🚂","🪇","🎸","🎺","🥁","🪄","🪅"]},
+ {name:"Kleidung",icon:"👕",items:["👕","👖","👗","👟","🧢","🧦","🧤","🧣","👒","👜","🎒","👓","👑","💍","👠","🩴"]},
+ {name:"Alltag",icon:"🏠",items:["🏠","🛏️","🛁","🚪","🪑","💡","📚","✏️","✂️","📱","⏰","🔑","🪥","🧼","🧸","🎵"]}
 ];
-let tab="free",category=0,chosen=[],stars=0,quizIndex=0,pairIndex=0,pairSolved=false;
-const quizzes=[
- ["Wo ist der Hund?","🐶",["🐶","🐱","🐰"]],
- ["Finde den Apfel!","🍎",["🍌","🍎","🍓"]],
- ["Wo ist das Auto?","🚗",["🚌","🚗","🚲"]],
- ["Finde den Stern!","⭐",["🌙","☀️","⭐"]],
- ["Wo ist der Fisch?","🐠",["🦋","🐠","🐢"]],
- ["Wo ist die Banane?","🍌",["🍌","🍇","🍊"]]
-];
-const pairs=[["🐶",["🐱","🐶","🐰"]],["🍓",["🍎","🍓","🍒"]],["🚗",["🚌","🚲","🚗"]],["⭐",["🌙","⭐","☀️"]],["🐠",["🐢","🦋","🐠"]]];
+const allEmojis=[...new Set(groups.flatMap(g=>g.items))];
+let tab="free",category=0,chosen=[],stars=Number(localStorage.getItem("emojiWeltStars")||0),pairTimer=null;
 const $=id=>document.getElementById(id);
 function renderCategories(){
  $("categories").innerHTML=groups.map((g,i)=>`<button class="cat ${i===category?'selected':''}" data-cat="${i}">${g.icon} ${g.name}</button>`).join("");
@@ -124,33 +120,40 @@ $("clear").onclick=()=>{chosen=[];renderCanvas()};
 function showToast(){
  $("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1100);
 }
-function award(){stars++;$("stars").textContent=stars;showToast()}
+function award(){stars++;$("stars").textContent=stars;try{localStorage.setItem("emojiWeltStars",String(stars))}catch(e){}showToast()}
+function randomQuestion(){
+ const target=allEmojis[Math.floor(Math.random()*allEmojis.length)];
+ const wrong=allEmojis.filter(e=>e!==target).sort(()=>Math.random()-.5).slice(0,2);
+ return {target,choices:[...wrong,target].sort(()=>Math.random()-.5)};
+}
 function renderQuiz(){
- const q=quizzes[quizIndex];$("quizQuestion").textContent=q[0];$("quizMessage").textContent="Tippe auf das richtige Emoji!";
- $("quizChoices").innerHTML=q[2].map(e=>`<button class="choice">${e}</button>`).join("");
- $("quizChoices").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{
-  if(q[2][i]===q[1]){ $("quizMessage").textContent="Juhu! Richtig! 🎉";award();setTimeout(()=>{quizIndex=(quizIndex+1)%quizzes.length;renderQuiz()},950)}
-  else $("quizMessage").textContent="Fast! Versuch es noch einmal 😊";
+ const q=randomQuestion();$("quizQuestion").textContent=`Finde: ${q.target}`;$("quizMessage").textContent="Tippe auf das richtige Emoji!";
+ $("quizChoices").innerHTML=q.choices.map(e=>`<button class="choice">${e}</button>`).join("");
+ $("quizChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  if(b.disabled)return;
+  if(b.textContent===q.target){ $("quizMessage").textContent="Juhu! Richtig! 🎉";$("quizChoices").querySelectorAll("button").forEach(x=>x.disabled=true);award();setTimeout(renderQuiz,1000)}
+  else {$("quizMessage").textContent="Fast! Versuch es noch einmal 😊";b.disabled=true;}
  });
 }
 function renderPair(){
- const p=pairs[pairIndex%pairs.length];pairSolved=false;$("pairTarget").textContent=p[0];$("pairMessage").textContent="Welches sieht genauso aus?";$("nextPair").hidden=true;
- const shuffled=[...p[1]].sort(()=>Math.random()-.5);
- $("pairChoices").innerHTML=shuffled.map(e=>`<button class="choice">${e}</button>`).join("");
+ if(pairTimer)clearTimeout(pairTimer);
+ const q=randomQuestion();const target=q.target;let solved=false;
+ $("pairTarget").textContent=target;$("pairMessage").textContent="Welches sieht genauso aus?";$("nextPair").hidden=true;
+ $("pairChoices").innerHTML=q.choices.map(e=>`<button class="choice">${e}</button>`).join("");
  $("pairChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>{
-  if(pairSolved)return;
-  if(b.textContent===p[0]){pairSolved=true;b.textContent="✅";$("pairMessage").textContent="Prima gemacht! ⭐";award();$("nextPair").hidden=false}
-  else $("pairMessage").textContent="Schau noch einmal genau! 😊";
+  if(solved||b.disabled)return;
+  if(b.textContent===target){solved=true;b.textContent="✅";$("pairMessage").textContent="Prima gemacht! ⭐";$("pairChoices").querySelectorAll("button").forEach(x=>x.disabled=true);award();pairTimer=setTimeout(renderPair,1100)}
+  else {$("pairMessage").textContent="Schau noch einmal genau! 😊";b.disabled=true;}
  });
 }
-$("nextPair").onclick=()=>{pairIndex++;renderPair()};
+$("nextPair").onclick=renderPair;
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
  tab=b.dataset.tab;
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===tab));
  document.querySelectorAll("[data-tab]").forEach(n=>n.classList.toggle("active",n.dataset.tab===tab));
  $("subtitle").textContent=({free:"Spiel & Spaß",quiz:"Emoji-Rätsel",pairs:"Finde das Gleiche"})[tab];
 });
-renderCategories();renderGrid();renderCanvas();renderQuiz();renderPair();
+$("stars").textContent=stars;renderCategories();renderGrid();renderCanvas();renderQuiz();renderPair();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
 </body></html>

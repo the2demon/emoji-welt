@@ -1,0 +1,10 @@
+Emoji-Welt aktualisieren (bestehende GitHub-Pages-App)
+
+1. Öffne https://github.com/the2demon/emoji-welt
+2. Tippe auf Add file → Upload files.
+3. Lade aus diesem Update die Dateien index.html und sw.js hoch.
+4. Scrolle nach unten und bestätige Commit changes (main).
+5. Warte einige Minuten. Öffne Emoji-Welt einmal mit Internetverbindung und lade sie neu.
+6. Schließe die Web-App vollständig und starte sie erneut vom Home-Bildschirm.
+
+Die übrigen Dateien (manifest.webmanifest und Symbole) bleiben unverändert.
