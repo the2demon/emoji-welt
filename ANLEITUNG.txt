@@ -1,0 +1,32 @@
+# Emoji-Welt – Web-App für iPhone (ohne Mac)
+
+## Dateien
+- `index.html`: die App
+- `manifest.webmanifest`: Installationsdaten
+- `sw.js`: Offline-Cache
+- `icon-192.png` / `icon-512.png`: App-Symbole
+
+## Wichtig: So kommt sie aufs iPhone
+Eine installierbare Offline-Web-App (PWA) muss zuerst über eine HTTPS-Adresse erreichbar sein. Eine ZIP-Datei direkt in Safari zu öffnen reicht nicht für die Installation und Offline-Funktion.
+
+Ein einfacher Weg ohne Mac:
+1. ZIP entpacken.
+2. Den Ordnerinhalt auf einen HTTPS-Webhost laden (z. B. GitHub Pages oder Netlify; dafür kann ein Konto nötig sein).
+3. Die veröffentlichte HTTPS-Adresse auf dem iPhone in Safari öffnen.
+4. Teilen > „Zum Home-Bildschirm“ > „Als Web-App öffnen“ aktivieren, falls angezeigt > Hinzufügen.
+5. Die App einmal öffnen, damit die Offline-Dateien gespeichert werden.
+
+## iPhone kindersicher sperren
+1. Einstellungen > Bedienungshilfen > Geführter Zugriff aktivieren.
+2. Codeeinstellungen öffnen und einen Eltern-Code setzen.
+3. Emoji-Welt vom Home-Bildschirm starten.
+4. Seitentaste dreimal drücken und „Geführter Zugriff“ starten.
+5. Zum Verlassen Seitentaste dreimal drücken und mit Code/Face ID authentifizieren.
+
+Der Geführte Zugriff ist eine iOS-Funktion und muss durch einen Erwachsenen gestartet werden. Die Web-App selbst kann iOS nicht vollständig sperren.
+
+## Datenschutz / Grenzen
+- Kein Konto, keine Werbung, keine Analyse, keine Chats, keine In-App-Käufe.
+- Der Quellcode enthält keine externen Netzwerkdienste. Der Service Worker lädt und speichert nur die App-Dateien für den Offline-Betrieb.
+- Erstinstallation und Aktualisierungen benötigen Internet; nach erfolgreichem Laden ist die App offline nutzbar.
+- Bitte vor der unbeaufsichtigten Nutzung testen. Es ist eine Web-App, keine native App aus dem App Store.

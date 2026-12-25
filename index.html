@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8b5cf6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Emoji-Welt">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Emoji-Welt</title>
+<style>
+:root{--purple:#8054dc;--ink:#46366e;--pink:#ffdeef;--blue:#dff4ff;--yellow:#fff1b8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink);background:linear-gradient(145deg,#fff0f8,#e6f7ff);overscroll-behavior:none;user-select:none}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.app{max-width:760px;margin:auto;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) 15px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 0}
+h1{font-size:clamp(27px,7vw,36px);margin:0;color:var(--purple);font-weight:950;letter-spacing:-1px}
+.subtitle{font-size:14px;font-weight:700;color:#8778a7}
+.stars{background:#fff;padding:9px 14px;border-radius:30px;font-weight:900;box-shadow:0 3px 12px #7552a51a}
+main{flex:1;display:flex;min-height:0}
+.panel{display:none;width:100%;flex-direction:column;gap:13px}
+.panel.active{display:flex}
+h2{font-size:clamp(21px,5.4vw,27px);text-align:center;margin:3px 0;color:var(--ink)}
+.stage{background:#ffffffdb;border:3px solid white;border-radius:27px;box-shadow:0 6px 20px #7752a51a;padding:14px;min-height:140px;flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.canvas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;align-items:center}
+.canvas span{text-align:center;font-size:clamp(37px,10vw,58px);min-height:60px;display:grid;place-items:center}
+.muted{text-align:center;color:#8a7ca4;font-weight:650;font-size:15px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.smallbtn{background:#fff;color:var(--purple);border-radius:20px;padding:10px 14px;font-weight:800;font-size:14px}
+.categories{display:flex;gap:8px;overflow:auto;padding:2px 0 4px;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+.cat{white-space:nowrap;background:#fff;color:var(--purple);padding:10px 14px;border-radius:20px;font-weight:850;font-size:14px}
+.cat.selected{background:var(--purple);color:white}
+.emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.emoji{background:#ffffffd9;border-radius:15px;min-height:52px;font-size:clamp(27px,7vw,37px);box-shadow:0 2px 6px #7050a51a}
+.emoji:active,.choice:active,.nav button:active{transform:scale(.94)}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;background:#ffffffd9;padding:7px;border-radius:28px;box-shadow:0 3px 15px #7752a51a}
+.nav button{border-radius:23px;background:transparent;color:var(--purple);font-weight:900;padding:8px 3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
+.nav button .navemoji{font-size:24px}
+.nav button.active{background:var(--purple);color:white}
+.big-icon{font-size:70px;text-align:center}
+.prompt{text-align:center;font-size:clamp(24px,6vw,31px);font-weight:950}
+.message{text-align:center;font-weight:850;color:var(--purple);min-height:27px;font-size:18px}
+.choices{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.choice{background:white;border-radius:23px;width:min(27vw,105px);height:min(29vw,112px);font-size:clamp(43px,12vw,62px);box-shadow:0 5px 15px #7652a51a}
+.pairrow{display:flex;justify-content:center;align-items:center;gap:16px}
+.paircard{width:112px;height:120px;background:white;border-radius:25px;display:grid;place-items:center;font-size:65px;box-shadow:0 4px 14px #7652a51a}
+.primary{align-self:center;background:var(--purple);color:white;padding:13px 25px;border-radius:24px;font-weight:900;font-size:18px;box-shadow:0 4px 10px #8054dc44}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#47336e;color:white;border-radius:22px;padding:12px 18px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast.show{opacity:1}
+@media(min-height:800px){.emoji-grid{gap:10px}.emoji{min-height:58px}.panel{gap:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div><h1>Emoji-Welt 🌈</h1><div class="subtitle" id="subtitle">Spiel & Spaß</div></div>
+ <div class="stars">⭐ <span id="stars">0</span></div>
+</header>
+<main>
+<section class="panel active" id="free">
+ <h2>Dein Emoji-Bild</h2>
+ <div class="stage"><div class="canvas" id="canvas"><div class="muted" style="grid-column:1/-1">Tippe unten auf ein Emoji!</div></div></div>
+ <div class="row"><strong>Wähle deine Emojis</strong><button class="smallbtn" id="clear">Alles löschen</button></div>
+ <div class="categories" id="categories"></div>
+ <div class="emoji-grid" id="emojiGrid"></div>
+</section>
+<section class="panel" id="quiz">
+ <div class="big-icon">🧩</div>
+ <div class="prompt" id="quizQuestion">Wo ist der Hund?</div>
+ <div class="message" id="quizMessage">Tippe auf das richtige Emoji!</div>
+ <div class="choices" id="quizChoices"></div>
+ <div class="muted">Du kannst es immer wieder versuchen 😊</div>
+</section>
+<section class="panel" id="pairs">
+ <div class="big-icon">🎯</div>
+ <div class="prompt">Finde das gleiche Emoji!</div>
+ <div class="pairrow"><div class="paircard" id="pairTarget">🐶</div><div class="paircard">❓</div></div>
+ <div class="choices" id="pairChoices"></div>
+ <div class="message" id="pairMessage">Welches sieht genauso aus?</div>
+ <button class="primary" id="nextPair" hidden>Nächste Runde ⭐</button>
+</section>
+</main>
+<nav class="nav">
+ <button class="active" data-tab="free"><span class="navemoji">🎨</span>Spielen</button>
+ <button data-tab="quiz"><span class="navemoji">🧩</span>Rätsel</button>
+ <button data-tab="pairs"><span class="navemoji">🎯</span>Paare</button>
+</nav>
+</div>
+<div class="toast" id="toast">Super gemacht! ⭐</div>
+<script>
+const groups=[
+ {name:"Tiere",icon:"🐾",items:["🐶","🐱","🐰","🦊","🐻","🐼","🦁","🐸","🐵","🐮","🐷","🐔","🐧","🐢","🐠","🦋","🐘","🦒"]},
+ {name:"Essen",icon:"🍓",items:["🍎","🍌","🍓","🍉","🍇","🍊","🍐","🥕","🍕","🍪","🍰","🍦","🧀","🥨","🍒","🥑","🍍","🍩"]},
+ {name:"Fahrzeuge",icon:"🚗",items:["🚗","🚕","🚌","🚓","🚒","🚑","🚜","🚲","🚂","✈️","🚀","🚁","🚤","🚚","🚦","🚂","🚜","🚃"]},
+ {name:"Buntes",icon:"🌈",items:["❤️","💛","💚","💙","💜","⭐","🌈","☀️","🌙","☁️","🌸","🌻","🎈","🎁","⚽","🎵","🧸","🎉"]}
+];
+let tab="free",category=0,chosen=[],stars=0,quizIndex=0,pairIndex=0,pairSolved=false;
+const quizzes=[
+ ["Wo ist der Hund?","🐶",["🐶","🐱","🐰"]],
+ ["Finde den Apfel!","🍎",["🍌","🍎","🍓"]],
+ ["Wo ist das Auto?","🚗",["🚌","🚗","🚲"]],
+ ["Finde den Stern!","⭐",["🌙","☀️","⭐"]],
+ ["Wo ist der Fisch?","🐠",["🦋","🐠","🐢"]],
+ ["Wo ist die Banane?","🍌",["🍌","🍇","🍊"]]
+];
+const pairs=[["🐶",["🐱","🐶","🐰"]],["🍓",["🍎","🍓","🍒"]],["🚗",["🚌","🚲","🚗"]],["⭐",["🌙","⭐","☀️"]],["🐠",["🐢","🦋","🐠"]]];
+const $=id=>document.getElementById(id);
+function renderCategories(){
+ $("categories").innerHTML=groups.map((g,i)=>`<button class="cat ${i===category?'selected':''}" data-cat="${i}">${g.icon} ${g.name}</button>`).join("");
+ document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{category=+b.dataset.cat;renderCategories();renderGrid()});
+}
+function renderGrid(){
+ $("emojiGrid").innerHTML=groups[category].items.map(e=>`<button class="emoji" aria-label="Emoji ${e}">${e}</button>`).join("");
+ $("emojiGrid").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{if(chosen.length<24){chosen.push(groups[category].items[i]);renderCanvas()}});
+}
+function renderCanvas(){
+ $("canvas").innerHTML=chosen.length?chosen.map(e=>`<span>${e}</span>`).join(""):'<div class="muted" style="grid-column:1/-1">Tippe unten auf ein Emoji!</div>';
+}
+$("clear").onclick=()=>{chosen=[];renderCanvas()};
+function showToast(){
+ $("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1100);
+}
+function award(){stars++;$("stars").textContent=stars;showToast()}
+function renderQuiz(){
+ const q=quizzes[quizIndex];$("quizQuestion").textContent=q[0];$("quizMessage").textContent="Tippe auf das richtige Emoji!";
+ $("quizChoices").innerHTML=q[2].map(e=>`<button class="choice">${e}</button>`).join("");
+ $("quizChoices").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{
+  if(q[2][i]===q[1]){ $("quizMessage").textContent="Juhu! Richtig! 🎉";award();setTimeout(()=>{quizIndex=(quizIndex+1)%quizzes.length;renderQuiz()},950)}
+  else $("quizMessage").textContent="Fast! Versuch es noch einmal 😊";
+ });
+}
+function renderPair(){
+ const p=pairs[pairIndex%pairs.length];pairSolved=false;$("pairTarget").textContent=p[0];$("pairMessage").textContent="Welches sieht genauso aus?";$("nextPair").hidden=true;
+ const shuffled=[...p[1]].sort(()=>Math.random()-.5);
+ $("pairChoices").innerHTML=shuffled.map(e=>`<button class="choice">${e}</button>`).join("");
+ $("pairChoices").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  if(pairSolved)return;
+  if(b.textContent===p[0]){pairSolved=true;b.textContent="✅";$("pairMessage").textContent="Prima gemacht! ⭐";award();$("nextPair").hidden=false}
+  else $("pairMessage").textContent="Schau noch einmal genau! 😊";
+ });
+}
+$("nextPair").onclick=()=>{pairIndex++;renderPair()};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+ tab=b.dataset.tab;
+ document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===tab));
+ document.querySelectorAll("[data-tab]").forEach(n=>n.classList.toggle("active",n.dataset.tab===tab));
+ $("subtitle").textContent=({free:"Spiel & Spaß",quiz:"Emoji-Rätsel",pairs:"Finde das Gleiche"})[tab];
+});
+renderCategories();renderGrid();renderCanvas();renderQuiz();renderPair();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
